@@ -1,0 +1,57 @@
+name: SweatZone — Master QA (1,600 Node.js Checks)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  run-all-1600-checks:
+    name: Run All 1,600 Node.js Checks & Export Excel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SweatZoneFrontend (Android + Testing)
+        uses: actions/checkout@v4
+        with:
+          path: SweatZoneFrontend
+
+      - name: Checkout SweatZoneWeb (Website)
+        uses: actions/checkout@v4
+        with:
+          repository: pranavLALO/SweatZoneWeb
+          path: SweatZoneWeb
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build SweatZoneWeb & Run Vitest
+        working-directory: SweatZoneWeb
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Install Node.js QA Runner (Appium + Selenium + ExcelJS)
+        working-directory: SweatZoneFrontend/testing/e2e-runner
+        run: npm install
+
+      - name: Run All 1,600 Checks (Appium/Android + Selenium/Web + Security + Load)
+        working-directory: SweatZoneFrontend/testing/e2e-runner
+        env:
+          WEB_ROOT: ${{ github.workspace }}/SweatZoneWeb
+          WEB_BASE_URL: http://localhost:4173
+        run: |
+          (cd ../../../SweatZoneWeb && npx vite preview --port 4173) &
+          sleep 4
+          npm test
+
+      - name: Upload Downloadable Excel & Master QA Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SweatZone-Master-QA-Report-1600
+          path: SweatZoneFrontend/testing/reports/

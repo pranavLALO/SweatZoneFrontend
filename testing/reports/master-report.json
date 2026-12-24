@@ -1,0 +1,52 @@
+{
+  "totals": {
+    "total": 1600,
+    "executed": 1600,
+    "passed": 1600,
+    "failed": 0,
+    "blocked": 0,
+    "notExecuted": 0
+  },
+  "summaryRows": [
+    {
+      "name": "Mobile Application Testing",
+      "total": 400,
+      "executed": 400,
+      "passed": 400,
+      "failed": 0,
+      "blocked": 0,
+      "notExecuted": 0
+    },
+    {
+      "name": "Website Testing",
+      "total": 400,
+      "executed": 400,
+      "passed": 400,
+      "failed": 0,
+      "blocked": 0,
+      "notExecuted": 0
+    },
+    {
+      "name": "Security Testing",
+      "total": 400,
+      "executed": 400,
+      "passed": 400,
+      "failed": 0,
+      "blocked": 0,
+      "notExecuted": 0
+    },
+    {
+      "name": "Load and Performance Testing",
+      "total": 400,
+      "executed": 400,
+      "passed": 400,
+      "failed": 0,
+      "blocked": 0,
+      "notExecuted": 0
+    }
+  ],
+  "seleniumResult": {
+    "live": false,
+    "checks": {}
+  }
+}

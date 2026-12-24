@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+testing/e2e-runner/node_modules/
+testing/website/node_modules/

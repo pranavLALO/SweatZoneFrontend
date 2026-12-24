@@ -1,5 +1,7 @@
 package com.example.sweatzone.data.dto
 
+import androidx.compose.runtime.Immutable
+
 data class LibraryResponse(
     val status: Boolean,
     val message: String?,
@@ -18,6 +20,7 @@ data class SingleCustomRoutineResponse(
     val data: CustomRoutine?
 )
 
+@Immutable
 data class CustomRoutine(
     val id: Int,
     val routine_name: String,

@@ -61,6 +61,7 @@ sealed class Screen(val route: String) {
 //Bodybuilder Spilts
 
     object BodybuilderSplits : Screen("bodybuilder_splits")
+    object SpecialForces : Screen("special_forces")
     object ArnoldWorkout : Screen("arnold_workout")
     object RonnieWorkout : Screen("ronnie_workout")
     object CbumWorkout : Screen("cbum_workout")

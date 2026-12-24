@@ -1,11 +1,14 @@
 package com.example.sweatzone.data.dto
 
+import androidx.compose.runtime.Immutable
+
 data class WorkoutExercisesResponse(
     val status: Boolean,
     val data: List<WorkoutExerciseDto>? = null,
     val message: String? = null
 )
 
+@Immutable
 data class WorkoutExerciseDto(
     val id: Int,
     val target_muscle: String,

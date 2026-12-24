@@ -226,29 +226,12 @@ fun UpperBodyExerciseItem(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val exoPlayer = remember {
-                    ExoPlayer.Builder(context).build().apply {
-                        try {
-                            if (!videoUrl.isNullOrEmpty()) {
-                                val mediaItem = MediaItem.fromUri(Uri.parse(videoUrl))
-                                setMediaItem(mediaItem)
-                                repeatMode = Player.REPEAT_MODE_ONE // Loops the video
-                                playWhenReady = true
-                                prepare()
-                                volume = 0f // Start muted
-                            } else if (videoResId != 0) {
-                                val videoUri = Uri.parse("android.resource://${context.packageName}/$videoResId")
-                                val mediaItem = MediaItem.fromUri(videoUri)
-                                setMediaItem(mediaItem)
-                                repeatMode = Player.REPEAT_MODE_ONE // Loops the video
-                                playWhenReady = true
-                                prepare()
-                                volume = 0f // Start muted
-                            }
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-                    }
+                val exoPlayer = remember(videoUrl, videoResId) {
+                    com.example.sweatzone.utils.VideoCacheManager.buildCachedPlayer(
+                        context = context,
+                        videoUrl = videoUrl,
+                        videoResId = videoResId
+                    )
                 }
 
                 DisposableEffect(Unit) {

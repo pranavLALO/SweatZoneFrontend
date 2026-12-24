@@ -100,6 +100,26 @@ fun AdvanceHomeScreen(navController: NavController) {
             }
             Spacer(modifier = Modifier.height(24.dp))
             AdvBodybuilderSplitsCard(onClick = { navController.navigate(Screen.BodybuilderSplits.route) })
+            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF13151B),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { navController.navigate(Screen.SpecialForces.route) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("ARMY & SPECIAL FORCES", color = Color(0xFFE0FF63), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Para SF • MARCOS • NSG", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    }
+                    Icon(Icons.Default.Shield, contentDescription = null, tint = Color(0xFFE0FF63))
+                }
+            }
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Pro Tips",

@@ -58,6 +58,7 @@ fun NavGraph() {
         composable(Screen.Profile.route) { ProfileScreen(navController = navController) }
         // Bodybuilder Spilts
         composable(Screen.BodybuilderSplits.route) { BodybuilderSplitsScreen(navController = navController) }
+        composable(Screen.SpecialForces.route) { SpecialForcesScreen(navController = navController) }
         composable(Screen.ArnoldWorkout.route) { ArnoldWorkoutScreen(navController = navController) }
         composable(Screen.SteveReevesWorkout.route) {
             SteveReevesWorkoutScreen(navController = navController)
@@ -182,9 +183,6 @@ fun NavGraph() {
         composable(Screen.WorkoutSummary.route) { backStackEntry ->
             val muscleGroup = backStackEntry.arguments?.getString("muscleGroup") ?: ""
             WorkoutSummaryScreen(navController, muscleGroup, userViewModel)
-        }
-        composable(Screen.PersonalizedProgress.route) {
-            PersonalizedProgressScreen(navController, userViewModel)
         }
     }
 }

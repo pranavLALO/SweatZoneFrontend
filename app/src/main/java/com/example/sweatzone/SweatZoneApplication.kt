@@ -7,5 +7,6 @@ class SweatZoneApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         TokenManager.init(this)
+        com.example.sweatzone.data.local.LocalCacheManager.init(this)
     }
 }

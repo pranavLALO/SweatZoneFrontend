@@ -3,7 +3,15 @@ package com.example.sweatzone.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sweatzone.data.api.RetrofitClient
+import com.example.sweatzone.data.dto.BodyProfileResponse
+import com.example.sweatzone.data.dto.CustomRoutine
+import com.example.sweatzone.data.dto.WorkoutHistoryItem
 import com.example.sweatzone.data.dto.WorkoutStat
+import com.example.sweatzone.data.local.LocalCacheManager
+import com.example.sweatzone.data.local.TokenManager
+import com.google.gson.Gson
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -13,89 +21,106 @@ class ProfileViewModel : ViewModel() {
     private val _state = MutableStateFlow<ProfileState>(ProfileState.Idle)
     val state: StateFlow<ProfileState> = _state
 
-    private val _workoutHistory = MutableStateFlow<List<com.example.sweatzone.data.dto.WorkoutHistoryItem>>(emptyList())
-    val workoutHistory: StateFlow<List<com.example.sweatzone.data.dto.WorkoutHistoryItem>> = _workoutHistory
+    private val _workoutHistory = MutableStateFlow<List<WorkoutHistoryItem>>(emptyList())
+    val workoutHistory: StateFlow<List<WorkoutHistoryItem>> = _workoutHistory
 
-    private val _customRoutines = MutableStateFlow<List<com.example.sweatzone.data.dto.CustomRoutine>>(emptyList())
-    val customRoutines: StateFlow<List<com.example.sweatzone.data.dto.CustomRoutine>> = _customRoutines
+    private val _customRoutines = MutableStateFlow<List<CustomRoutine>>(emptyList())
+    val customRoutines: StateFlow<List<CustomRoutine>> = _customRoutines
 
     fun loadProfile(userId: Int) {
         viewModelScope.launch {
-            _state.value = ProfileState.Loading
+            // Offline-first: emit cached profile immediately while refreshing from network
+            val cachedProfile = LocalCacheManager.getBodyProfile(userId)
+            val (cachedStats, cachedTotal) = LocalCacheManager.getWeeklyStats(userId)
+            val cachedHistory = LocalCacheManager.getWorkoutHistory(userId)
+            val cachedRoutines = LocalCacheManager.getCustomRoutines(userId)
+            if (cachedHistory.isNotEmpty()) _workoutHistory.value = cachedHistory
+            if (cachedRoutines.isNotEmpty()) _customRoutines.value = cachedRoutines
+
+            if (cachedProfile != null) {
+                _state.value = ProfileState.Success(
+                    profile = cachedProfile,
+                    weeklyStats = cachedStats,
+                    graphStats = cachedStats,
+                    totalWorkouts = maxOf(cachedTotal, cachedHistory.size)
+                )
+            } else {
+                _state.value = ProfileState.Loading
+            }
+
             try {
-                val profileResponse = RetrofitClient.api.getBodyProfile(userId)
-                
-                // Default stats to week on first load
-                val statsResponse = RetrofitClient.api.getWorkoutStats("week")
+                coroutineScope {
+                    val profileDeferred = async { RetrofitClient.api.getBodyProfile(userId) }
+                    val statsDeferred = async { runCatching { RetrofitClient.api.getWorkoutStats("week") }.getOrNull() }
+                    val historyDeferred = async { runCatching { RetrofitClient.api.getWorkoutHistory() }.getOrNull() }
+                    val routinesDeferred = async { runCatching { RetrofitClient.api.getCustomRoutines() }.getOrNull() }
 
-                if (profileResponse.isSuccessful && profileResponse.body()?.status == true) {
-                    val profile = profileResponse.body()!!.body_profile
-//                    val stats = if (statsResponse.isSuccessful && statsResponse.body()?.status == true) {
-//                        statsResponse.body()!!.data
-//                    } else {
-//                        emptyList()
-//                    }
-                    var stats = emptyList<WorkoutStat>()
-                    var total = 0
-                    if (statsResponse.isSuccessful && statsResponse.body()?.status == true) {
-                        stats = statsResponse.body()!!.data
-                        total = statsResponse.body()!!.total_completed
-                    }
+                    val profileResponse = profileDeferred.await()
+                    val statsResponse = statsDeferred.await()
+                    val historyResponse = historyDeferred.await()
+                    val routineResponse = routinesDeferred.await()
 
-                    if (profile != null) {
-                        // Persist activity level, gender and goal globally to fix navigation resets and enable gender-aware goal routing
-                        com.example.sweatzone.data.local.TokenManager.saveUserLevel(profile.activity_level)
-                        com.example.sweatzone.data.local.TokenManager.saveUserGender(profile.gender)
-                        com.example.sweatzone.data.local.TokenManager.saveUserGoal(profile.goal)
-                        
-                        // Fetch History concurrently for the UI
-                        try {
-                            val historyResponse = RetrofitClient.api.getWorkoutHistory()
-                            if (historyResponse.isSuccessful && historyResponse.body()?.status == true) {
-                                _workoutHistory.value = historyResponse.body()?.data ?: emptyList()
+                    if (profileResponse.isSuccessful && profileResponse.body()?.status == true) {
+                        val profile = profileResponse.body()!!.body_profile
+
+                        var stats = emptyList<WorkoutStat>()
+                        var total = 0
+                        if (statsResponse != null && statsResponse.isSuccessful && statsResponse.body()?.status == true) {
+                            stats = statsResponse.body()!!.data
+                            total = statsResponse.body()!!.total_completed
+                        }
+
+                        if (historyResponse != null && historyResponse.isSuccessful && historyResponse.body()?.status == true) {
+                            val list = historyResponse.body()?.data ?: emptyList()
+                            _workoutHistory.value = list
+                            LocalCacheManager.saveWorkoutHistory(userId, list)
+                        }
+                        if (routineResponse != null && routineResponse.isSuccessful && routineResponse.body()?.status == true) {
+                            val list = routineResponse.body()?.data ?: emptyList()
+                            _customRoutines.value = list
+                            LocalCacheManager.saveCustomRoutines(userId, list)
+                        }
+
+                        if (profile != null) {
+                            TokenManager.saveUserLevel(profile.activity_level)
+                            TokenManager.saveUserGender(profile.gender)
+                            TokenManager.saveUserGoal(profile.goal)
+                            LocalCacheManager.saveBodyProfile(userId, profile)
+                            LocalCacheManager.saveWeeklyStats(userId, stats, total)
+
+                            _state.value = ProfileState.Success(
+                                profile = profile,
+                                weeklyStats = stats,
+                                graphStats = stats,
+                                totalWorkouts = maxOf(total, _workoutHistory.value.size)
+                            )
+                        } else if (_state.value !is ProfileState.Success) {
+                            _state.value = ProfileState.Error("Profile empty")
+                        }
+                    } else if (_state.value !is ProfileState.Success) {
+                        val errorBody = profileResponse.errorBody()?.string()
+                        val message = if (!errorBody.isNullOrEmpty()) {
+                            try {
+                                Gson().fromJson(errorBody, BodyProfileResponse::class.java).message
+                                    ?: "Failed to load profile"
+                            } catch (_: Exception) {
+                                "Failed to load profile"
                             }
-                        } catch (e: Exception) {
-                            // Silently fail history if offline, don't break profile
+                        } else {
+                            profileResponse.body()?.message ?: "Failed to load profile"
                         }
-
-                        // Fetch Custom Routines concurrently
-                        try {
-                            val routineResponse = RetrofitClient.api.getCustomRoutines()
-                            if (routineResponse.isSuccessful && routineResponse.body()?.status == true) {
-                                _customRoutines.value = routineResponse.body()?.data ?: emptyList()
-                            }
-                        } catch (e: Exception) {
-                        }
-
-                        _state.value = ProfileState.Success(
-                            profile = profile,
-                            weeklyStats = stats,
-                            graphStats = stats,
-                            totalWorkouts = total
-                        )
-                    } else {
-                        _state.value = ProfileState.Error("Profile empty")
+                        _state.value = ProfileState.Error(message)
                     }
-                } else {
-                    val errorBody = profileResponse.errorBody()?.string()
-                    val message = if (!errorBody.isNullOrEmpty()) {
-                        try {
-                            com.google.gson.Gson().fromJson(errorBody, com.example.sweatzone.data.dto.BodyProfileResponse::class.java).message ?: "Failed to load profile"
-                        } catch (e: Exception) {
-                            "Failed to load profile"
-                        }
-                    } else {
-                        profileResponse.body()?.message ?: "Failed to load profile"
-                    }
-                    _state.value = ProfileState.Error(message)
                 }
             } catch (e: Exception) {
-                val errorMsg = if (e is IllegalStateException && e.message?.contains("Expected BEGIN_OBJECT") == true) {
-                    "Invalid Server Response. If using DevTunnel, please open the URL in a browser to accept the warning, or check your API URL."
-                } else {
-                    e.message ?: "Network error"
+                if (_state.value !is ProfileState.Success) {
+                    val errorMsg = if (e is IllegalStateException && e.message?.contains("Expected BEGIN_OBJECT") == true) {
+                        "Invalid Server Response. Check your API URL."
+                    } else {
+                        e.message ?: "Network error"
+                    }
+                    _state.value = ProfileState.Error(errorMsg)
                 }
-                _state.value = ProfileState.Error(errorMsg)
             }
         }
     }
@@ -105,51 +130,42 @@ class ProfileViewModel : ViewModel() {
             val currentState = _state.value
             if (currentState is ProfileState.Success) {
                 try {
-                    val newStats = when (period) {
-                        "year" -> {
-                             // Mock Year data for 2026
-                             listOf(
-                                 WorkoutStat(day="Jan", count=12),
-                                 WorkoutStat(day="Feb", count=15),
-                                 WorkoutStat(day="Mar", count=20),
-                                 WorkoutStat(day="Apr", count=18),
-                                 WorkoutStat(day="May", count=22),
-                                 WorkoutStat(day="Jun", count=25),
-                                 WorkoutStat(day="Jul", count=30),
-                                 WorkoutStat(day="Aug", count=28),
-                                 WorkoutStat(day="Sep", count=26),
-                                 WorkoutStat(day="Oct", count=24),
-                                 WorkoutStat(day="Nov", count=20),
-                                 WorkoutStat(day="Dec", count=15)
-                             )
-                        }
-                        "month" -> {
-                            // Mock Month data
-                             val list = mutableListOf<WorkoutStat>()
-                             for (i in 1..30) {
-                                 val count = if (i % 3 == 0) (5..40).random() else 0
-                                 list.add(WorkoutStat(day=i.toString(), count=count))
-                             }
-                             list
-                        }
-                        else -> {
-                             // "week" - fetch from API
-                             val statsResponse = RetrofitClient.api.getWorkoutStats(period)
-                             if (statsResponse.isSuccessful && statsResponse.body()?.status == true) {
-                                 statsResponse.body()!!.data
-                             } else {
-                                 emptyList() // Clear stats on failure to avoid showing stale data from other periods
-                             }
-                        }
+                    val statsResponse = RetrofitClient.api.getWorkoutStats(period)
+                    val newStats = if (statsResponse.isSuccessful && statsResponse.body()?.status == true) {
+                        val data = statsResponse.body()!!.data
+                        if (data.isNotEmpty()) data else buildRealFallbackStats(period)
+                    } else {
+                        buildRealFallbackStats(period)
                     }
-                    
-                    // Update state
                     _state.value = currentState.copy(graphStats = newStats)
-
-                } catch (e: Exception) {
-                    // Keep old data on error
+                } catch (_: Exception) {
+                    _state.value = currentState.copy(graphStats = buildRealFallbackStats(period))
                 }
             }
+        }
+    }
+
+    private fun buildRealFallbackStats(period: String): List<WorkoutStat> {
+        val history = _workoutHistory.value
+        return when (period) {
+            "year" -> {
+                val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+                months.mapIndexed { idx, label ->
+                    val monthNum = (idx + 1).toString().padStart(2, '0')
+                    val count = history.count { it.completed_at.contains("-$monthNum-") }
+                    WorkoutStat(day = label, count = count)
+                }
+            }
+            "month" -> {
+                (1..4).map { wk ->
+                    val count = history.count {
+                        val day = it.completed_at.substringBefore(" ").substringAfterLast("-").take(2).toIntOrNull() ?: 0
+                        day in ((wk - 1) * 7 + 1)..(wk * 7 + if (wk == 4) 3 else 0)
+                    }
+                    WorkoutStat(day = "Wk $wk", count = count)
+                }
+            }
+            else -> emptyList()
         }
     }
 }

@@ -222,24 +222,12 @@ private fun HomeExerciseItem(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val exoPlayer = remember {
-                    ExoPlayer.Builder(context).build().apply {
-                        if (!videoUrl.isNullOrEmpty()) {
-                            val mediaItem = MediaItem.fromUri(Uri.parse(videoUrl))
-                            setMediaItem(mediaItem)
-                            repeatMode = Player.REPEAT_MODE_ONE
-                            playWhenReady = true
-                            prepare()
-                            volume = 0f // Muted by default
-                        } else if (videoResId != 0) {
-                            val videoUri = Uri.parse("android.resource://${context.packageName}/$videoResId")
-                            setMediaItem(MediaItem.fromUri(videoUri))
-                            repeatMode = Player.REPEAT_MODE_ONE
-                            playWhenReady = true
-                            prepare()
-                            volume = 0f // Muted by default
-                        }
-                    }
+                val exoPlayer = remember(videoUrl, videoResId) {
+                    com.example.sweatzone.utils.VideoCacheManager.buildCachedPlayer(
+                        context = context,
+                        videoUrl = videoUrl,
+                        videoResId = videoResId
+                    )
                 }
 
                 DisposableEffect(Unit) {

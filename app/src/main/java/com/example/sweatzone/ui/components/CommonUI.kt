@@ -227,31 +227,12 @@ fun ExerciseItem(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val exoPlayer = remember {
-                    ExoPlayer.Builder(context).build().apply {
-                        try {
-                            if (!videoUrl.isNullOrEmpty()) {
-                                val mediaItem = MediaItem.fromUri(Uri.parse(videoUrl))
-                                setMediaItem(mediaItem)
-                                repeatMode = Player.REPEAT_MODE_ONE // Loop the video
-                                playWhenReady = true
-                                prepare()
-                                volume = 0f // Start muted for autoplay UX
-                            } else if (videoResId != 0) { // Check for a valid resource ID
-                                val videoUri = Uri.parse("android.resource://${context.packageName}/$videoResId")
-                                val mediaItem = MediaItem.fromUri(videoUri)
-                                setMediaItem(mediaItem)
-                                repeatMode = Player.REPEAT_MODE_ONE // Loop the video
-                                playWhenReady = true
-                                prepare()
-                                volume = 0f // Start muted for autoplay UX
-                            } else {
-                                // Handle invalid videoResId, maybe show a placeholder or log an error
-                            }
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-                    }
+                val exoPlayer = remember(videoUrl, videoResId) {
+                    com.example.sweatzone.utils.VideoCacheManager.buildCachedPlayer(
+                        context = context,
+                        videoUrl = videoUrl,
+                        videoResId = videoResId
+                    )
                 }
 
                 DisposableEffect(Unit) {
@@ -555,7 +536,7 @@ fun CountdownTimer(
         )
 
         LinearProgressIndicator(
-            progress = timeLeft.toFloat() / totalTime.toFloat(),
+            progress = { timeLeft.toFloat() / totalTime.toFloat() },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)

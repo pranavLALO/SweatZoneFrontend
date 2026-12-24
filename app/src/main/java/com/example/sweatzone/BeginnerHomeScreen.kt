@@ -106,6 +106,14 @@ fun BeginnerHomeScreen(navController: NavController) {
             // Split/Program Card
             BeginnerProgramCard(onClick = { navController.navigate(Screen.BodybuilderSplits.route) }) // Or a beginner specific split if you have one
 
+            Spacer(modifier = Modifier.height(16.dp))
+            BeginnerHomeBanner(
+                title = "Army & Special Forces",
+                subtitle = "Para SF • MARCOS • NSG • Global Units",
+                imageRes = R.drawable.strength_training_banner,
+                onClick = { navController.navigate(Screen.SpecialForces.route) }
+            )
+
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Fitness Tips",

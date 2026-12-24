@@ -136,12 +136,19 @@ fun AIFormCorrectorScreen(navController: NavController) {
                 var horizontalFrames = 0
 
                 for (time in 0 until analyzeDuration step 400) {
-                    val bitmap = retriever.getFrameAtTime(
+                    val rawBitmap = retriever.getFrameAtTime(
                         time * 1000,
                         android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
                     ) ?: continue
 
-                    val image = InputImage.fromBitmap(bitmap, 0)
+                    // Downscale to max 480px width for faster ML Kit pose inference & lower RAM usage
+                    val scaledBitmap = if (rawBitmap.width > 480) {
+                        val targetHeight = (rawBitmap.height * (480f / rawBitmap.width)).toInt().coerceAtLeast(1)
+                        android.graphics.Bitmap.createScaledBitmap(rawBitmap, 480, targetHeight, true)
+                    } else {
+                        rawBitmap
+                    }
+                    val image = InputImage.fromBitmap(scaledBitmap, 0)
 
                     try {
                         val pose = poseDetector.process(image).await()
@@ -188,7 +195,8 @@ fun AIFormCorrectorScreen(navController: NavController) {
                         }
                     } catch (_: Exception) {
                     } finally {
-                        bitmap.recycle() // Important to prevent OOM
+                        if (scaledBitmap !== rawBitmap) scaledBitmap.recycle()
+                        rawBitmap.recycle() // Important to prevent OOM
                     }
                 }
 

@@ -44,7 +44,7 @@ fun ProfileScreen(
     userViewModel: UserViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel()
 ) {
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
@@ -59,6 +59,7 @@ fun ProfileScreen(
 
     val profileState = profileViewModel.state.collectAsState().value
     val workoutHistory by profileViewModel.workoutHistory.collectAsState()
+    val customRoutines by profileViewModel.customRoutines.collectAsState()
     
     var selectedPeriod by remember { mutableStateOf("week") }
     var showProgressDetails by remember { mutableStateOf(false) }
@@ -371,6 +372,15 @@ fun ProfileScreen(
                         }
                     }
                 }
+
+                Spacer(Modifier.height(24.dp))
+
+                // --- DYNAMIC ACHIEVEMENT BADGES ---
+                AchievementBadgesSection(
+                    totalWorkouts = maxOf(profileState.totalWorkouts, workoutHistory.size),
+                    totalRoutines = customRoutines.size,
+                    totalMinutes = workoutHistory.sumOf { it.duration_seconds } / 60
+                )
 
                 Spacer(Modifier.height(24.dp))
 
@@ -999,6 +1009,81 @@ fun WorkoutHistoryCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun AchievementBadgesSection(
+    totalWorkouts: Int,
+    totalRoutines: Int,
+    totalMinutes: Int
+) {
+    val badges = listOf(
+        Triple("First Sweat", "Complete 1 workout", Pair(totalWorkouts.coerceAtMost(1), 1)),
+        Triple("5-Session Grit", "Log 5 total workouts", Pair(totalWorkouts.coerceAtMost(5), 5)),
+        Triple("Iron Architect", "Create a custom routine", Pair(totalRoutines.coerceAtMost(1), 1)),
+        Triple("Endurance Titan", "Log 120+ active minutes", Pair(totalMinutes.coerceAtMost(120), 120))
+    )
+    val unlockedCount = badges.count { it.third.first >= it.third.second }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF13151B)),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Achievement Badges", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Surface(color = Color(0xFFE0FF63).copy(alpha = 0.16f), shape = RoundedCornerShape(99.dp)) {
+                    Text(
+                        "$unlockedCount / ${badges.size} Unlocked",
+                        color = Color(0xFFE0FF63),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            badges.chunked(2).forEach { rowBadges ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowBadges.forEach { (title, desc, prog) ->
+                        val unlocked = prog.first >= prog.second
+                        val pct = if (prog.second > 0) prog.first.toFloat() / prog.second.toFloat() else 0f
+                        Surface(
+                            color = Color(0xFF0A0B0E),
+                            shape = RoundedCornerShape(16.dp),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (unlocked) Color(0xFFE0FF63).copy(alpha = 0.6f) else Color(0xFF272B36)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    if (unlocked) "UNLOCKED" else "${(pct * 100).toInt()}%",
+                                    color = if (unlocked) Color(0xFFE0FF63) else Color.Gray,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(desc, color = Color.Gray, fontSize = 11.sp, lineHeight = 14.sp)
+                                LinearProgressIndicator(
+                                    progress = { pct.coerceIn(0f, 1f) },
+                                    color = if (unlocked) Color(0xFFE0FF63) else Color.Gray,
+                                    trackColor = Color(0xFF272B36),
+                                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(99.dp))
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

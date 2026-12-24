@@ -100,6 +100,8 @@ fun IntermediateHomeScreen(navController: NavController) {
             }
             Spacer(modifier = Modifier.height(24.dp))
             IntBodybuilderSplitsCard(onClick = { navController.navigate(Screen.BodybuilderSplits.route) })
+            Spacer(modifier = Modifier.height(16.dp))
+            IntBodybuilderSplitsCard(onClick = { navController.navigate(Screen.SpecialForces.route) })
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Featured Article",

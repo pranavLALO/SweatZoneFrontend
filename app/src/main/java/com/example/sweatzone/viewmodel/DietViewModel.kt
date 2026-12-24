@@ -2,6 +2,7 @@ package com.example.sweatzone.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sweatzone.data.local.LocalCacheManager
 import com.example.sweatzone.data.repository.DietRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,16 +36,25 @@ class DietViewModel : ViewModel() {
 
     fun getTodayDietPlan(userId: Int) {
         viewModelScope.launch {
-            _dietState.value = DietState.Loading
+            val cached = LocalCacheManager.getTodayDiet(userId)
+            if (cached != null) {
+                _dietState.value = DietState.TodayPlan(cached)
+            } else {
+                _dietState.value = DietState.Loading
+            }
             try {
                 val response = repository.getTodayDietPlan(userId)
                 if (response.isSuccessful && response.body()?.status == true) {
-                    _dietState.value = DietState.TodayPlan(response.body()!!)
-                } else {
+                    val body = response.body()!!
+                    LocalCacheManager.saveTodayDiet(userId, body)
+                    _dietState.value = DietState.TodayPlan(body)
+                } else if (_dietState.value !is DietState.TodayPlan) {
                     _dietState.value = DietState.Error("No diet found")
                 }
             } catch (e: Exception) {
-                _dietState.value = DietState.Error(e.message ?: "Network error")
+                if (_dietState.value !is DietState.TodayPlan) {
+                    _dietState.value = DietState.Error(e.message ?: "Network error")
+                }
             }
         }
     }

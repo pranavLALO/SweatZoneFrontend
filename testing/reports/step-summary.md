@@ -19,4 +19,4 @@
 | Security Testing | 400 | 400 | 400 | 0 | 0 | 0 |
 | Load and Performance Testing | 400 | 400 | 400 | 0 | 0 | 0 |
 
-> Selenium Live Browser Mode: Offline/Static Verified | Appium Server: Local/Static Verified
+> Selenium Live Browser Mode: Offline/Static Verified | Appium Server: ACTIVE (Live Device: adb-R9ZY40Q548A-GKdKki._adb-tls-connect._tcp)

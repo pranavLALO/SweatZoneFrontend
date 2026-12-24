@@ -48,5 +48,15 @@
   "seleniumResult": {
     "live": false,
     "checks": {}
+  },
+  "appiumResult": {
+    "live": true,
+    "device": "adb-R9ZY40Q548A-GKdKki._adb-tls-connect._tcp",
+    "checks": {
+      "packageActive": true,
+      "activityLoaded": true,
+      "uiHierarchy": true,
+      "screenBounds": true
+    }
   }
 }

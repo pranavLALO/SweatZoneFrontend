@@ -1,0 +1,10 @@
+{
+  "platformName": "Android",
+  "automationName": "UiAutomator2",
+  "appPackage": "com.example.sweatzone",
+  "appActivity": ".MainActivity",
+  "noReset": false,
+  "newCommandTimeout": 120,
+  "appiumServerUrl": "${APPIUM_SERVER_URL:-http://127.0.0.1:4723}",
+  "appPath": "${ANDROID_APK_PATH:-app/build/outputs/apk/debug/app-debug.apk}"
+}

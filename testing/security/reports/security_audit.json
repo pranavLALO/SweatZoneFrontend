@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-12-24T12:38:26.713000+00:00",
+  "total_findings": 3,
+  "critical": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 1,
+  "info": 2,
+  "findings": [
+    {
+      "rule_id": "SEC-MOB-002",
+      "severity": "LOW",
+      "category": "M9: Insecure Data Storage",
+      "file": "app/src/main/AndroidManifest.xml",
+      "line": 12,
+      "evidence": "android:allowBackup=\"true\"",
+      "recommendation": "Set allowBackup=\"false\" or exclude auth_pref_secure in backup_rules.xml."
+    },
+    {
+      "rule_id": "SEC-NET-001",
+      "severity": "INFO",
+      "category": "Cleartext URL Reference",
+      "file": "app/src/test/java/com/example/sweatzone/ExampleUnitTest.kt",
+      "line": 10,
+      "evidence": "* See [testing documentation](http://d.android.com/tools/testing).",
+      "recommendation": "Verify non-local URLs use HTTPS."
+    },
+    {
+      "rule_id": "SEC-NET-001",
+      "severity": "INFO",
+      "category": "Cleartext URL Reference",
+      "file": "app/src/androidTest/java/com/example/sweatzone/ExampleInstrumentedTest.kt",
+      "line": 14,
+      "evidence": "* See [testing documentation](http://d.android.com/tools/testing).",
+      "recommendation": "Verify non-local URLs use HTTPS."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic QA test data only. Never use real customer credentials or production secrets.",
+  "syntheticUsers": [
+    { "name": "QA Beginner", "email": "qa.beginner@example.test", "level": "beginner", "goal": "Lose Weight", "gender": "Male", "height_cm": 175, "weight_kg": 82 },
+    { "name": "QA Intermediate", "email": "qa.inter@example.test", "level": "intermediate", "goal": "Build Muscle", "gender": "Female", "height_cm": 165, "weight_kg": 60 },
+    { "name": "QA Advanced", "email": "qa.adv@example.test", "level": "advanced", "goal": "Maintain", "gender": "Male", "height_cm": 182, "weight_kg": 79 }
+  ],
+  "securityPayloads": {
+    "sqliProbe": "' OR '1'='1",
+    "xssProbe": "<script>alert('xss')</script>",
+    "pathTraversalProbe": "../../etc/passwd"
+  }
+}

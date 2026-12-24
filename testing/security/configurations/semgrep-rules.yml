@@ -1,0 +1,19 @@
+rules:
+  - id: sweatzone-android-cleartext-http
+    patterns:
+      - pattern: 'http://$URL'
+    message: "Cleartext HTTP URL detected. Ensure production builds enforce HTTPS."
+    languages: [kotlin]
+    severity: WARNING
+
+  - id: sweatzone-android-webview-js
+    pattern: $SETTINGS.javaScriptEnabled = true
+    message: "WebView JavaScript enabled; verify trusted origins only."
+    languages: [kotlin]
+    severity: INFO
+
+  - id: sweatzone-hardcoded-bearer
+    pattern-regex: 'Bearer\s+[A-Za-z0-9\-_]{20,}'
+    message: "Potential hardcoded Bearer token."
+    languages: [kotlin, typescript, php]
+    severity: ERROR

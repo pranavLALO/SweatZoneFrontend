@@ -1,0 +1,4 @@
+rule_id,severity,category,file,line,evidence,recommendation
+SEC-MOB-002,LOW,M9: Insecure Data Storage,app/src/main/AndroidManifest.xml,12,"android:allowBackup=""true""","Set allowBackup=""false"" or exclude auth_pref_secure in backup_rules.xml."
+SEC-NET-001,INFO,Cleartext URL Reference,app/src/test/java/com/example/sweatzone/ExampleUnitTest.kt,10,* See [testing documentation](http://d.android.com/tools/testing).,Verify non-local URLs use HTTPS.
+SEC-NET-001,INFO,Cleartext URL Reference,app/src/androidTest/java/com/example/sweatzone/ExampleInstrumentedTest.kt,14,* See [testing documentation](http://d.android.com/tools/testing).,Verify non-local URLs use HTTPS.

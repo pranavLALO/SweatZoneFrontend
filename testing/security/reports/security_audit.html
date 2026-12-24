@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SweatZone Security Audit Report</title>
+<style>body{font-family:system-ui,sans-serif;background:#0a0b0e;color:#fff;padding:24px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #272b36;padding:8px;text-align:left;font-size:13px}th{background:#13151b;color:#e0ff63}</style>
+</head><body>
+<h1>SweatZone Security Audit Report</h1>
+<p>Generated: 2026-12-24T12:38:26.713000+00:00 | Total Findings: 3 (Critical: 0, High: 0, Medium: 0, Low: 1, Info: 2)</p>
+<table><thead><tr><th>Rule</th><th>Severity</th><th>Category</th><th>Location</th><th>Evidence</th><th>Recommendation</th></tr></thead><tbody><tr><td>SEC-MOB-002</td><td>LOW</td><td>M9: Insecure Data Storage</td><td>app/src/main/AndroidManifest.xml:12</td><td><code>android:allowBackup=&quot;true&quot;</code></td><td>Set allowBackup=&quot;false&quot; or exclude auth_pref_secure in backup_rules.xml.</td></tr>
+<tr><td>SEC-NET-001</td><td>INFO</td><td>Cleartext URL Reference</td><td>app/src/test/java/com/example/sweatzone/ExampleUnitTest.kt:10</td><td><code>* See [testing documentation](http://d.android.com/tools/testing).</code></td><td>Verify non-local URLs use HTTPS.</td></tr>
+<tr><td>SEC-NET-001</td><td>INFO</td><td>Cleartext URL Reference</td><td>app/src/androidTest/java/com/example/sweatzone/ExampleInstrumentedTest.kt:14</td><td><code>* See [testing documentation](http://d.android.com/tools/testing).</code></td><td>Verify non-local URLs use HTTPS.</td></tr></tbody></table>
+</body></html>

@@ -1,0 +1,48 @@
+name: Security and Vulnerability Testing
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'app/**'
+      - 'testing/security/**'
+      - '.github/workflows/security-scan.yml'
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      run_trivy:
+        description: 'Run Trivy filesystem vulnerability scan'
+        type: boolean
+        default: true
+
+jobs:
+  static-security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run SweatZone Python Security Auditor
+        run: python testing/security/scanners/run_security_audit.py
+
+      - name: Run Trivy Filesystem Scan (Safe Config & Dependency Check)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'json'
+          output: 'testing/security/reports/trivy-results.json'
+
+      - name: Upload Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-reports
+          path: testing/security/reports/
